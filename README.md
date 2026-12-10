@@ -126,7 +126,7 @@ El backend consulta siempre el mismo endpoint nacional, nunca recibe coordenadas
 - Una caché en memoria por proceso, TTL de 10 minutos. No necesita disco ni base de datos.
 - Peticiones concurrentes comparten una sola consulta. Timeout oficial: 25 segundos.
 - Al fallar la renovación, se conserva el último conjunto correcto **marcado como desactualizado** y con sus fechas originales. Reintentos limitados a uno por minuto (o TTL si es menor).
-- Sin una consulta correcta previa, responde HTTP 502 y la interfaz muestra un error y botón para reintentar. No se recurre a fixtures, muestras, precios aleatorios ni archivos de prueba.
+- Si el servidor responde HTTP 502, el navegador consulta el listado nacional directamente al Ministerio, sin enviar la ubicación ni los filtros. Si la consulta directa también falla, la interfaz muestra un error y un botón para reintentar.
 - El cliente intenta renovar cada 10 minutos si la pestaña está visible; incluye botón de actualización respetando caché. Un fallo de red del navegador también marca los datos retenidos como potencialmente antiguos.
 - Tras reiniciar el servidor, la caché está vacía. En despliegues con varias instancias hay una caché por instancia; para el MVP no se añade Redis.
 

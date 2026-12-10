@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { station } from '../fixtures';
+import { rawDataset, station } from '../fixtures';
+import { SOURCE } from '../../src/domain/normalize';
 
 async function chooseOption(scope: Page | Locator, field: string, option: string) {
   const select = scope.getByRole('combobox', { name: field, exact: true });
@@ -48,6 +49,17 @@ test('datos reales: búsqueda manual, selección independiente y cálculo', asyn
   await expect(page.getByLabel('Litros a repostar', { exact: true })).toHaveValue('100');
   await expect(page.getByLabel('Cashback de la estación de marca')).toHaveValue('30');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('carga precios del Ministerio cuando el servidor devuelve 502', async ({ page }) => {
+  await page.route('**/api/stations', route => route.fulfill({ status: 502, json: { error: 'Servicio no disponible' } }));
+  await page.route(SOURCE, route => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: rawDataset }));
+  await page.goto('/');
+  await expect(page.getByText('Datos oficiales · MITECO')).toBeVisible();
+  await page.getByLabel('Municipio o código postal').fill('28001');
+  await page.getByRole('button', { name: 'Buscar ubicación' }).click();
+  await page.getByRole('button', { name: '28001 · Madrid, MADRID' }).click();
+  await expect(page.getByRole('list', { name: 'Gasolineras cercanas' }).getByRole('button', { name: /REPSOL/ })).toContainText('1,835');
 });
 
 test('regresión determinista del ejemplo, unidades, misma estación y límites', async ({ page }) => {
