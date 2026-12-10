@@ -4,7 +4,6 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "regions": ["cdg1"],
   "functions": {
     "api/stations.ts": {
       "maxDuration": 35
