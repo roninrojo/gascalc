@@ -1,6 +1,6 @@
 import type { Dataset, Station } from '../types';
 
-export const SOURCE = 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/';
+export const SOURCE = 'https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/';
 
 export function parseSpanishNumber(value: unknown): number | null {
   if (typeof value !== 'string' || !/^-?\d+(?:[,.]\d+)?$/.test(value.trim())) return null;

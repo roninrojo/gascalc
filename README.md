@@ -57,11 +57,11 @@ Express carga `.env` con Node; Vite carga variables `VITE_*` al arrancar/compila
 
 ## Investigación técnica de la fuente
 
-Verificado el **23 de noviembre de 2026**, mediante consulta HTTPS real:
+Consulta HTTPS del **23 de noviembre de 2026**. El **10 de diciembre de 2026** se verificó la misma operación en el dominio `energia.serviciosmin.gob.es`, que usa actualmente la app:
 
 - [Geoportal de Gasolineras](https://geoportalgasolineras.es/).
-- [Documentación oficial de operaciones REST](https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/help).
-- Endpoint utilizado: `GET https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/`.
+- [Documentación oficial de operaciones REST](https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/help).
+- Endpoint utilizado: `GET https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/`.
 - También existen filtros por provincia, municipio, comunidad autónoma y producto, y catálogos `Listados/Municipios/`, `Listados/Provincias/` y `Listados/ProductosPetroliferos/`. Se usa el conjunto nacional para resolver CP, rótulos y distancias en el cliente sin consultas que revelen ubicación.
 - La respuesta observada fue HTTP 200, JSON UTF-8, aproximadamente **12,3 MB y 11.537 registros** antes de filtrar. Es una observación, no un tamaño o número garantizados.
 - Respuesta superior: `Fecha`, `ListaEESSPrecio`, `Nota`, `ResultadoConsulta`. El servicio declara en `Nota` actualización **cada media hora**, con los precios en vigor en ese momento. No se garantiza disponibilidad ni actualización individual de las estaciones.
