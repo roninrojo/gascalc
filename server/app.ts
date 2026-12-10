@@ -18,7 +18,7 @@ export function createApp() {
     res.setHeader('Cache-Control', 'no-store');
     try { res.json(await getStations()); }
     catch (error) {
-      console.error('No se pudo consultar el servicio oficial:', error instanceof Error ? error.message : 'error desconocido');
+      console.error('No se pudo consultar el servicio oficial:', error);
       res.status(502).json({ error: 'El servicio del Ministerio no está disponible en este momento. Vuelve a intentarlo en unos minutos.' });
     }
   });
