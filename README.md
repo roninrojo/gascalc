@@ -1,6 +1,6 @@
 # Gascalc
 
-Comparador funcional de gasóleo A en España, con cashback por litro solo en la opción de marca. React + TypeScript + Vite + Tailwind CSS 4, con un backend Express de solo lectura. **No hay precios simulados ni fallback a ejemplos en la aplicación.**
+Comparador funcional de gasóleo A en España, con cashback por litro o por porcentaje del repostaje en la opción de marca. React + TypeScript + Vite + Tailwind CSS 4, con un backend Express de solo lectura. **No hay precios simulados ni fallback a ejemplos en la aplicación.**
 
 ## Instalar y ejecutar
 
@@ -38,7 +38,7 @@ Antes de fusionar, abre la vista previa y comprueba la portada, la fecha de publ
 1. Busca un municipio o CP y **selecciona una de las ubicaciones encontradas**, o pulsa «Usar mi ubicación» y concede permiso.
 2. Selecciona la estación A en «Cerca de ti». Puedes ordenar por precio o proximidad.
 3. Busca un rótulo, selecciónalo en el desplegable y elige la estación B.
-4. Introduce litros y cashback. Cambiar €/L ↔ céntimos/L convierte el importe y conserva su valor económico.
+4. Introduce los litros y elige el tipo de cashback. Por litro puedes alternar entre €/L y céntimos/L. Por porcentaje puedes introducir un valor entre 0 y 100.
 5. Si la promoción tiene restricciones, abre «Límites del cashback» e introduce los topes que correspondan.
 6. Para comparar también el viaje, abre «Coste de desplazamiento», activa la opción y revisa los kilómetros adicionales de ida de cada estación. Usa cero si puedes repostar en tu trayecto habitual.
 7. Revisa el coste total, el desglose del ahorro y los puntos de equilibrio. Cada listado tiene su propio radio de 5/10/20/50 km.
@@ -147,7 +147,7 @@ Coste real           = coste efectivo + combustible de viaje × precio de refere
 Diferencia           = Coste real A − Coste real B
 ```
 
-`C` se convierte a euros/L antes del cálculo. Los límites vacíos son ilimitados. Con el desplazamiento desactivado, el coste real coincide con el coste efectivo. Los litros de equilibrio se calculan antes y después del primer límite alcanzado, ya que desde ese punto el cashback deja de crecer. Los cálculos conservan la precisión intermedia y aplican una tolerancia de `Number.EPSILON` para empates afectados por coma flotante.
+En la modalidad por litro, `C` se convierte a euros/L. En la modalidad porcentual, el descuento es el coste de los litros bonificados multiplicado por el porcentaje y dividido entre 100, sujeto al mismo tope en euros. Por ejemplo, el 3 % de 70,00 € devuelve 2,10 € y deja un coste efectivo de 67,90 €. Los límites vacíos son ilimitados. Con el desplazamiento desactivado, el coste real coincide con el coste efectivo. Los litros de equilibrio se calculan antes y después del primer límite alcanzado, ya que desde ese punto el cashback deja de crecer. Los cálculos conservan la precisión intermedia y aplican una tolerancia de `Number.EPSILON` para empates afectados por coma flotante.
 
 Se rechazan litros no positivos, números no finitos, cashback negativo, desbordamientos de cálculo y cashback superior al precio B. Si el cashback iguala el precio se permite coste efectivo cero, siempre sujeto a las condiciones reales de la promoción. No se cambian precios ni se recortan costes negativos silenciosamente.
 

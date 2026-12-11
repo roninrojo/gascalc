@@ -1,4 +1,4 @@
-import type { CashbackUnit } from '../types';
+import type { CashbackType, CashbackUnit } from '../types';
 
 export function cashbackInEuros(value: number, unit: CashbackUnit): number {
   return unit === 'cent' ? value / 100 : value;
@@ -27,6 +27,7 @@ export interface TravelCosts {
 }
 
 interface ComparisonOptions {
+  cashbackType?: CashbackType;
   maxCashback?: number;
   maxBonusLiters?: number;
   travel?: TravelCosts;
@@ -125,9 +126,13 @@ function requiredCashback(total: number, eligibleLiters: number, maxCashback: nu
   } as const;
 }
 
-export function comparePrices(p1: number, p2: number, liters: number, cashback: number, options: ComparisonOptions = {}) {
-  if (![p1, p2, liters, cashback].every(Number.isFinite) || p1 <= 0 || p2 <= 0 || liters <= 0 || cashback < 0) throw new Error('Introduce litros y precios positivos y un cashback no negativo.');
-  if (cashback > p2) throw new Error('El cashback supera el precio del combustible. Revisa las condiciones de la promoción; no calculamos un coste negativo.');
+export function comparePrices(p1: number, p2: number, liters: number, cashbackValue: number, options: ComparisonOptions = {}) {
+  const percentage = options.cashbackType === 'percentage';
+  if (percentage && (!nonNegative(cashbackValue) || cashbackValue > 100)) throw new Error('Introduce un porcentaje entre 0 y 100.');
+  if (![p1, p2, liters, cashbackValue].every(Number.isFinite) || p1 <= 0 || p2 <= 0 || liters <= 0 || cashbackValue < 0) throw new Error('Introduce litros y precios positivos y un cashback no negativo.');
+  const rate = percentage ? cashbackValue / 100 : 0;
+  const cashbackPerLiter = percentage ? p2 * rate : cashbackValue;
+  if (cashbackPerLiter > p2) throw new Error('El cashback supera el precio del combustible. Revisa las condiciones de la promoción; no calculamos un coste negativo.');
   if ([options.maxCashback, options.maxBonusLiters].some(limit => limit !== undefined && !nonNegative(limit))) {
     throw new Error('Introduce límites de promoción iguales o mayores que cero.');
   }
@@ -136,9 +141,10 @@ export function comparePrices(p1: number, p2: number, liters: number, cashback: 
   const nearbyTotal = p1 * liters;
   const brandOriginal = p2 * liters;
   const eligibleLiters = Math.min(liters, maxBonusLiters);
-  const cashbackTotal = Math.min(eligibleLiters * cashback, maxCashback);
+  const eligibleCashback = percentage ? (eligibleLiters * p2) * rate : eligibleLiters * cashbackPerLiter;
+  const cashbackTotal = Math.min(eligibleCashback, maxCashback);
   const brandTotal = brandOriginal - cashbackTotal;
-  const effectivePrice = limited ? brandTotal / liters : p2 - cashback;
+  const effectivePrice = limited ? brandTotal / liters : p2 - cashbackPerLiter;
   const travel = options.travel ? calculateTravel(options.travel) : undefined;
   const nearbyReal = nearbyTotal + (travel?.nearby.cost ?? 0);
   const brandReal = brandTotal + (travel?.brand.cost ?? 0);
@@ -159,7 +165,7 @@ export function comparePrices(p1: number, p2: number, liters: number, cashback: 
   const extraDistance = travel?.costPerKm ? (distanceSavings / travel.costPerKm) / travel.multiplier : null;
   const thresholds = travel || limited ? {
     cashback: requiredCashback(cashbackNeeded, eligibleLiters, maxCashback, p2, costScale),
-    liters: travel ? litersForSavings(p1 - p2, cashback, travelDifference, maxBonusLiters, maxCashback, [p1, p2]) : null,
+    liters: travel ? litersForSavings(p1 - p2, cashbackPerLiter, travelDifference, maxBonusLiters, maxCashback, [p1, p2]) : null,
     extraDistance: extraDistance !== null && Number.isFinite(extraDistance) ? extraDistance : null,
   } : null;
   return {

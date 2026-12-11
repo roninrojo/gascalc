@@ -330,7 +330,7 @@ input[aria-invalid="true"] { border-color: var(--accent); }
 .distance-note { max-width: 88ch; margin-top: 10px; color: var(--muted-foreground); font-size: var(--type-caption); }
 
 .comparator { border-radius: var(--surface-radius); background: var(--muted); padding: clamp(16px, 3.5vw, 34px); margin-top: 38px; }
-.compare-controls { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: 18px; max-width: 680px; margin-top: 20px; }
+.compare-controls { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.1fr) minmax(0, 1.55fr); gap: 18px; max-width: 860px; margin-top: 20px; }
 .input-suffix input, .cashback-input input { padding-inline: 12px; font-variant-numeric: tabular-nums; font-weight: 650; }
 .input-suffix span { margin-right: 12px; color: var(--muted-foreground); font-size: var(--type-caption); }
 .cashback-input .fluid-select-trigger { width: 7.75rem; flex: none; border-left: 1px solid var(--border); border-radius: 0 var(--control-radius) var(--control-radius) 0; padding-inline: 8px; font-size: var(--type-caption); }

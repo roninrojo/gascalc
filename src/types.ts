@@ -21,6 +21,7 @@ export interface Dataset {
   source: string;
 }
 export type CashbackUnit = 'eur' | 'cent';
+export type CashbackType = 'per-liter' | 'percentage';
 export interface TravelDistancePreference {
   route: string;
   value: string;
@@ -31,6 +32,8 @@ export interface Preferences {
   liters: string;
   cashback: string;
   unit: CashbackUnit;
+  cashbackType: CashbackType;
+  cashbackPercentage: string;
   maxCashback: string;
   maxBonusLiters: string;
   travelEnabled: boolean;
