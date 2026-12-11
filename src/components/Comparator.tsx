@@ -11,6 +11,11 @@ const CASHBACK_UNITS = [
   { value: 'eur', label: '€/L' },
 ] as const;
 
+const CASHBACK_TYPES = [
+  { value: 'per-liter', label: 'Por litro' },
+  { value: 'percentage', label: 'Porcentaje del repostaje' },
+] as const;
+
 type ComparisonResult = ReturnType<typeof comparePrices>;
 
 function TravelRows({ trip }: { trip?: NonNullable<ComparisonResult['travel']>['nearby'] }) {
@@ -30,19 +35,21 @@ export function Comparator({ nearby, brand, nearbyOrigin, brandOrigin, preferenc
   onChange: (patch: Partial<Preferences>) => void;
 }) {
   const liters = preferences.liters.trim() ? Number(preferences.liters) : NaN;
-  const cashbackValue = preferences.cashback.trim() ? Number(preferences.cashback) : NaN;
-  const cashback = cashbackInEuros(cashbackValue, preferences.unit);
+  const { cashbackType, travelEnabled } = preferences;
+  const percentage = cashbackType === 'percentage';
+  const cashbackInput = percentage ? preferences.cashbackPercentage : preferences.cashback;
+  const cashbackValue = cashbackInput.trim() ? Number(cashbackInput) : NaN;
+  const cashback = percentage ? cashbackValue : cashbackInEuros(cashbackValue, preferences.unit);
   const litersError = !Number.isFinite(liters) || liters <= 0;
-  const cashbackError = !Number.isFinite(cashback) || cashback < 0;
+  const cashbackError = !Number.isFinite(cashback) || cashback < 0 || (percentage && cashback > 100);
   const settings = readComparisonSettings(preferences, nearby, brand, nearbyOrigin, brandOrigin);
-  const { travelEnabled } = preferences;
   const advanced = travelEnabled || settings.limited;
   let result: ComparisonResult | undefined;
   let error = '';
   if (nearby && brand && !litersError && !cashbackError) {
     if (nearby.id === brand.id) error = 'Has seleccionado la misma estación en ambos listados. Elige dos estaciones distintas para comparar alternativas; el cashback no crea una segunda gasolinera.';
     else if (!settings.invalidLimits && !settings.invalidTravel) {
-      try { result = comparePrices(nearby.price, brand.price, liters, cashback, settings.options); }
+      try { result = comparePrices(nearby.price, brand.price, liters, cashback, { ...settings.options, cashbackType }); }
       catch (e) { error = (e as Error).message; }
     }
   }
@@ -60,7 +67,26 @@ export function Comparator({ nearby, brand, nearbyOrigin, brandOrigin, preferenc
     <div className="section-heading compare-heading"><div><h2 id="compare-title">Las cuentas, claras.</h2><p>El precio del surtidor no siempre es el precio final.</p></div></div>
     <div className="compare-controls">
       <div className="field"><label htmlFor="liters">Litros a repostar</label><div className="input-suffix"><input id="liters" type="number" min="0" step="any" inputMode="decimal" value={preferences.liters} onChange={e => onChange({ liters: e.target.value })} aria-invalid={litersError} aria-describedby={litersError ? 'liters-error' : undefined}/><span>litros</span></div>{litersError && <p className="field-error" id="liters-error">Introduce una cantidad mayor que cero.</p>}</div>
-      <div className="field cashback-field"><label htmlFor="cashback">Cashback de la estación de marca <span className="optional">Solo opción B</span></label><div className="cashback-input"><input id="cashback" type="number" min="0" step="any" inputMode="decimal" value={preferences.cashback} onChange={e => onChange({ cashback: e.target.value })} aria-invalid={cashbackError} aria-describedby={cashbackError ? 'cashback-error' : 'cashback-hint'}/><label className="sr-only" id="cashback-unit-label" htmlFor="cashback-unit">Unidad del cashback</label><Select id="cashback-unit" variant="borderless" value={preferences.unit} options={CASHBACK_UNITS} onValueChange={switchUnit}/></div>{cashbackError ? <p className="field-error" id="cashback-error">Introduce un cashback igual o mayor que cero.</p> : <p id="cashback-hint" className="field-hint">Introduce tu promoción; no se aplica automáticamente.</p>}</div>
+      <div className="field">
+        <label id="cashback-type-label" htmlFor="cashback-type">Tipo de cashback</label>
+        <Select id="cashback-type" value={cashbackType} options={CASHBACK_TYPES} onValueChange={value => onChange({ cashbackType: value })}/>
+      </div>
+      <div className="field cashback-field">
+        <label htmlFor="cashback">Cashback de la estación de marca <span className="optional">Solo opción B</span></label>
+        <div className={percentage ? 'input-suffix' : 'cashback-input'}>
+          <input id="cashback" type="number" min="0" max={percentage ? 100 : undefined} step="any" inputMode="decimal"
+            value={cashbackInput}
+            onChange={event => onChange(percentage ? { cashbackPercentage: event.target.value } : { cashback: event.target.value })}
+            aria-invalid={cashbackError} aria-describedby={cashbackError ? 'cashback-error' : 'cashback-hint'}/>
+          {percentage ? <span>%</span> : <>
+            <label id="cashback-unit-label" className="sr-only" htmlFor="cashback-unit">Unidad del cashback</label>
+            <Select id="cashback-unit" variant="borderless" value={preferences.unit} options={CASHBACK_UNITS} onValueChange={switchUnit}/>
+          </>}
+        </div>
+        {cashbackError
+          ? <p className="field-error" id="cashback-error">{percentage ? 'Introduce un porcentaje entre 0 y 100.' : 'Introduce un cashback igual o mayor que cero.'}</p>
+          : <p id="cashback-hint" className="field-hint">{percentage ? 'Se aplica al importe del combustible de la opción B.' : 'Introduce el cashback de tu promoción.'}</p>}
+      </div>
     </div>
     <ComparisonSettings settings={settings} preferences={preferences} onChange={onChange}/>
     {error && <p className="notice error" role="alert">{error}</p>}
@@ -84,7 +110,7 @@ export function Comparator({ nearby, brand, nearbyOrigin, brandOrigin, preferenc
         <dl>
           <div><dt>Precio original</dt><dd>{brand ? `${decimal(brand.price)} €/L` : '—'}</dd></div>
           {advanced && <div><dt>Litros a repostar</dt><dd>{!litersError ? `${quantity(liters)} L` : '—'}</dd></div>}
-          <div><dt>Cashback por litro</dt><dd>{!cashbackError ? `−${decimal(cashback)} €/L` : '—'}</dd></div>
+          <div><dt>{percentage ? 'Cashback del repostaje' : 'Cashback por litro'}</dt><dd>{cashbackError ? '—' : percentage ? `${quantity(cashback)} %` : `−${decimal(cashback)} €/L`}</dd></div>
           <div className="effective-row"><dt>Precio efectivo</dt><dd>{result ? `${decimal(result.effectivePrice)} €/L` : '—'}</dd></div>
           <div><dt>{advanced ? 'Coste original del repostaje' : <>Coste original · {!litersError ? `${quantity(liters)} L` : '—'}</>}</dt><dd>{result ? money(result.brandOriginal) : '—'}</dd></div>
           <div><dt>{advanced ? 'Cashback aplicado' : 'Cashback total'}</dt><dd>{result ? `−${money(result.cashbackTotal)}` : '—'}</dd></div>
@@ -109,8 +135,16 @@ export function Comparator({ nearby, brand, nearbyOrigin, brandOrigin, preferenc
         <span className="savings">{money(Math.abs(result.difference))}<small>de ahorro total</small></span>
       </> : <><Icon name="info"/><p>{error && !advanced ? 'Revisa la selección o el cashback para ver una comparación válida.' : pendingMessage}</p></>}
     </div>
-    {result && advanced && <ComparisonInsights result={result}/>}
-    {result && !advanced && <div className="break-even"><Icon name="info" size={18}/><div><h3>¿Con qué cashback o precio original compensa?</h3>
+    {result && advanced && <ComparisonInsights result={result} percentageBasePrice={percentage ? brand!.price : undefined}/>}
+    {result && !advanced && percentage && <div className="break-even"><Icon name="info" size={18}/><div><h3>¿Con qué cashback o precio original compensa?</h3>
+      {result.breakEven <= 0
+        ? <p>{result.breakEven < 0 ? 'La estación de marca ya es más barata sin cashback.' : 'Con un 0 % las dos opciones empatan. Cualquier porcentaje positivo hace más económica la estación de marca.'}</p>
+        : <p>Con los precios actuales, B necesita un cashback del <strong>{decimal((result.breakEven / brand!.price) * 100, 2)} %</strong> para empatar. Con un porcentaje mayor, B ahorra.</p>}
+      {cashback === 100
+        ? <p>Con el 100 % de cashback, el coste efectivo del repostaje de B es cero.</p>
+        : <p>Con un cashback del {quantity(cashback)} %, las dos opciones empatan si el precio de surtidor de B es <strong>{decimal(nearby!.price / (1 - cashback / 100))} €/L</strong>. Por debajo de ese precio, B ahorra.</p>}
+    </div></div>}
+    {result && !advanced && !percentage && <div className="break-even"><Icon name="info" size={18}/><div><h3>¿Con qué cashback o precio original compensa?</h3>
       <p>{result.breakEven < 0 ? <>La estación de marca ya es más barata sin cashback: {decimal(-result.breakEven)} €/L menos.</> : result.breakEven === 0 ? <>Los precios originales son iguales. Cualquier cashback positivo hace más económica la estación de marca.</> : <>Con los precios originales actuales, el punto de equilibrio del cashback es <strong>{decimal(result.breakEven)} €/L</strong> ({quantity(result.breakEven * 100)} céntimos/L). Con ese cashback, empatan; con uno mayor, gana la estación de marca; con uno menor, la cercana.</>}</p>
       <p>Con el cashback introducido de {decimal(cashback)} €/L, el punto de equilibrio es <strong>{decimal(nearby!.price + cashback)} €/L</strong> para el precio original del gasóleo en {brand!.name}. Por debajo de ese precio de surtidor, gana la estación de marca; por encima, la cercana. A ese precio, empatan.</p>
       <p className="muted">Con un cashback fijo por litro, los litros cambian el ahorro total, no qué estación gana.</p></div></div>}

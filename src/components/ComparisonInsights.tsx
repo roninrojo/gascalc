@@ -29,17 +29,19 @@ function LitersThreshold({ threshold }: { threshold: NonNullable<Thresholds['lit
   return <>B ahorra entre <strong>{decimal(min, 2)} L</strong> y <strong>{decimal(max, 2)} L</strong>. En los extremos, las dos opciones empatan.</>;
 }
 
-function CashbackThreshold({ threshold }: { threshold: Thresholds['cashback'] }) {
+function CashbackThreshold({ threshold, percentageBasePrice }: { threshold: Thresholds['cashback']; percentageBasePrice?: number }) {
   if (threshold.kind === 'not-needed') return <>B ya resulta más económica sin cashback.</>;
   if (threshold.kind === 'unreachable') return <>La promoción no permite compensar la diferencia. Harían falta <strong>{money(threshold.total)}</strong> de cashback total.</>;
   if (threshold.total === 0) return threshold.onlyTie
     ? <>B empata sin cashback. Los límites de la promoción impiden mejorar el resultado.</>
     : <>B empata sin cashback. Una devolución positiva la hace más económica.</>;
-  return <>Para empatar, B necesita <strong>{money(threshold.total)}</strong> de cashback total, equivalente a <strong>{decimal(threshold.perLiter)} €/L</strong> bonificado.
+  const equivalent = percentageBasePrice === undefined
+    ? `${decimal(threshold.perLiter)} €/L` : `${decimal((threshold.perLiter / percentageBasePrice) * 100, 2)} %`;
+  return <>Para empatar, B necesita <strong>{money(threshold.total)}</strong> de cashback total, equivalente a <strong>{equivalent}</strong> sobre el combustible bonificado.
     {' '}{threshold.onlyTie ? 'La promoción permite como máximo el empate.' : 'Con una devolución mayor, B ahorra.'}</>;
 }
 
-export function ComparisonInsights({ result }: { result: Result }) {
+export function ComparisonInsights({ result, percentageBasePrice }: { result: Result; percentageBasePrice?: number }) {
   const { travel, thresholds, winner, difference, priceSavings, cashbackTotal, refuelSavings, travelDifference, savingsPercent } = result;
   if (!thresholds) return null;
   return <>
@@ -64,7 +66,7 @@ export function ComparisonInsights({ result }: { result: Result }) {
             <div><dt>Distancia adicional máxima rentable</dt><dd><DistanceThreshold distance={thresholds.extraDistance} costPerKm={travel.costPerKm}/></dd></div>
             <div><dt>Litros para compensar el desplazamiento</dt><dd><LitersThreshold threshold={thresholds.liters}/></dd></div>
           </>}
-          <div><dt>Cashback mínimo necesario</dt><dd><CashbackThreshold threshold={thresholds.cashback}/></dd></div>
+          <div><dt>Cashback mínimo necesario</dt><dd><CashbackThreshold threshold={thresholds.cashback} percentageBasePrice={percentageBasePrice}/></dd></div>
         </dl>
       </div>
     </section>

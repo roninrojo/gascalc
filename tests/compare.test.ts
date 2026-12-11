@@ -2,6 +2,36 @@ import { describe, expect, it } from 'vitest';
 import { cashbackInEuros, comparePrices, convertCashbackInput, type TravelCosts } from '../src/domain/compare';
 
 describe('comparador de cashback', () => {
+  it('descuenta el 3 % de un repostaje de 70 €', () => {
+    const result = comparePrices(1.7, 1.75, 40, 3, { cashbackType: 'percentage' });
+    expect(result.brandOriginal).toBe(70);
+    expect(result.cashbackTotal).toBeCloseTo(2.1, 10);
+    expect(result.brandTotal).toBeCloseTo(67.9, 10);
+    expect(result.winner).toBe('brand');
+  });
+
+  it.each([[0, 70], [100, 0]])('calcula un descuento del %s %%', (percentage, total) => {
+    expect(comparePrices(1.7, 1.75, 40, percentage, { cashbackType: 'percentage' }).brandTotal).toBe(total);
+  });
+
+  it.each([-1, 100.01, NaN, Infinity])('rechaza el porcentaje inválido %s', percentage => {
+    expect(() => comparePrices(1.7, 1.75, 40, percentage, { cashbackType: 'percentage' })).toThrow('entre 0 y 100');
+  });
+
+  it('limita el descuento porcentual al combustible bonificado y suma el viaje después', () => {
+    const options = { cashbackType: 'percentage', maxBonusLiters: 20, travel: {
+      consumption: 6, fuelPrice: 1.5, nearbyDistance: 0, brandDistance: 10, includeReturn: true,
+    } } as const;
+    const result = comparePrices(1.7, 1.75, 40, 10, options);
+    expect(result.cashbackTotal).toBeCloseTo(3.5, 10);
+    expect(result.brandReal).toBeCloseTo(68.3, 10);
+    expect(result.thresholds?.cashback).toMatchObject({ kind: 'threshold' });
+    const limited = comparePrices(1.7, 1.75, 40, 10, { ...options, maxCashback: 3 });
+    expect(limited.cashbackTotal).toBe(3);
+    expect(limited.brandReal).toBeCloseTo(68.8, 10);
+    expect(limited.thresholds?.cashback.kind).toBe('unreachable');
+  });
+
   it('reproduce el ejemplo: Repsol ahorra 4,30 € para 50 litros', () => {
     const result = comparePrices(1.621, 1.835, 50, .30);
     expect(result.nearbyTotal).toBeCloseTo(81.05, 10);

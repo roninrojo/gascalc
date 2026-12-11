@@ -4,6 +4,7 @@ import type { Preferences, TravelDistancePreference } from '../types';
 const KEY = 'gascalc.preferences.v1';
 const defaults: Preferences = {
   location: null, brand: '', liters: '50', cashback: '0', unit: 'cent',
+  cashbackType: 'per-liter', cashbackPercentage: '0',
   maxCashback: '', maxBonusLiters: '',
   travelEnabled: false, travelConsumption: '6', travelFuelPrice: null,
   nearbyTravelDistance: null, brandTravelDistance: null, includeReturn: true,
@@ -24,6 +25,8 @@ export function readPreferences(): Preferences {
       liters: typeof value.liters === 'string' ? value.liters : defaults.liters,
       cashback: typeof value.cashback === 'string' ? value.cashback : defaults.cashback,
       unit: value.unit === 'eur' ? 'eur' : 'cent',
+      cashbackType: value.cashbackType === 'percentage' ? 'percentage' : defaults.cashbackType,
+      cashbackPercentage: typeof value.cashbackPercentage === 'string' ? value.cashbackPercentage : defaults.cashbackPercentage,
       maxCashback: typeof value.maxCashback === 'string' ? value.maxCashback : defaults.maxCashback,
       maxBonusLiters: typeof value.maxBonusLiters === 'string' ? value.maxBonusLiters : defaults.maxBonusLiters,
       travelEnabled: value.travelEnabled === true,

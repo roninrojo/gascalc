@@ -62,6 +62,60 @@ test('carga precios del Ministerio cuando el servidor devuelve 502', async ({ pa
   await expect(page.getByRole('list', { name: 'Gasolineras cercanas' }).getByRole('button', { name: /REPSOL/ })).toContainText('1,835');
 });
 
+test('cashback porcentual, importe efectivo y preferencias de cada modalidad', async ({ page }) => {
+  await page.addInitScript(() => {
+    const key = 'gascalc.preferences.v1';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ liters: '40', cashback: '30', unit: 'cent' }));
+  });
+  await page.route('**/api/stations', route => route.fulfill({ json: {
+    stations: [
+      station({ id: 'a', name: 'CERCANA TEST', brand: 'CERCANA TEST', price: 1.7 }),
+      station({ id: 'b', name: 'REPSOL TEST', brand: 'REPSOL TEST', price: 1.75 }),
+    ],
+    publishedAt: new Date().toISOString(), fetchedAt: new Date().toISOString(), stale: false, skipped: 0, source: 'test',
+  } }));
+  await page.goto('/');
+  await page.getByLabel('Municipio o código postal').fill('28001');
+  await page.getByRole('button', { name: 'Buscar ubicación' }).click();
+  await page.getByRole('button', { name: '28001 · Madrid, MADRID' }).click();
+  await page.getByRole('list', { name: 'Gasolineras cercanas' }).getByRole('button', { name: /CERCANA TEST/ }).click();
+  await chooseSearchOption(page, 'Marca seleccionada', 'REPSOL TEST');
+  await page.getByRole('list', { name: 'Gasolineras de la marca' }).getByRole('button').click();
+
+  const cashback = page.getByLabel('Cashback de la estación de marca');
+  const type = page.getByRole('combobox', { name: 'Tipo de cashback' });
+  const card = page.getByRole('article', { name: 'Coste de la gasolinera de marca' });
+  await expect(type).toHaveText('Por litro');
+  await expect(cashback).toHaveValue('30');
+  await chooseOption(page, 'Tipo de cashback', 'Porcentaje del repostaje');
+  await expect(page.getByRole('combobox', { name: 'Unidad del cashback' })).toHaveCount(0);
+  await cashback.fill('3');
+  await expect(card).toContainText('70,00');
+  await expect(card).toContainText('2,10');
+  await expect(card.locator('.total')).toContainText('67,90');
+  await expect(page.locator('.break-even')).toContainText('2,86 %');
+  await cashback.fill('100');
+  await expect(card.locator('.total')).toContainText('0,00');
+  await expect(page.locator('.break-even')).toContainText('coste efectivo del repostaje de B es cero');
+  await cashback.fill('101');
+  await expect(cashback).toHaveAttribute('aria-invalid', 'true');
+  await expect(card.locator('.total')).toContainText('—');
+  await cashback.fill('3');
+  await page.getByText('Límites del cashback', { exact: true }).click();
+  await page.getByLabel('Litros máximos bonificados').fill('40');
+  await expect(page.locator('.break-even')).toContainText('2,86 %');
+
+  await chooseOption(page, 'Tipo de cashback', 'Por litro');
+  await expect(cashback).toHaveValue('30');
+  await expect(page.getByRole('combobox', { name: 'Unidad del cashback' })).toHaveText('céntimos/L');
+  await chooseOption(page, 'Tipo de cashback', 'Porcentaje del repostaje');
+  await expect(cashback).toHaveValue('3');
+  await page.reload();
+  await expect(type).toHaveText('Porcentaje del repostaje');
+  await expect(cashback).toHaveValue('3');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test('regresión determinista del ejemplo, unidades, misma estación y límites', async ({ page }) => {
   await page.route('**/api/stations', route => route.fulfill({ json: {
     stations: [station({ id: 'a', name: 'CERCANA TEST', brand: 'CERCANA TEST', price: 1.621 }), station({ id: 'b', name: 'REPSOL TEST', brand: 'REPSOL TEST', price: 1.835 })],
@@ -265,6 +319,7 @@ test('filtros independientes y orden del listado de marca', async ({ page }) => 
 
 test('errores de API y geolocalización sin datos ficticios', async ({ page }) => {
   await page.route('**/api/stations', route => route.fulfill({ status: 502, json: { error: 'Servicio oficial no disponible.' } }));
+  await page.route(SOURCE, route => route.abort());
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition: (_ok: unknown, fail: (e: { code: number }) => void) => fail({ code: 1 }) } });
   });
